@@ -10,42 +10,110 @@
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
     <style>
         @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&display=swap');
-        body { font-family: 'Inter', sans-serif; background-color: #0f172a; color: #f8fafc; }
+        body { 
+            font-family: 'Inter', sans-serif; 
+            background-color: #000000; 
+            color: #f8fafc; 
+            overflow-x: hidden; 
+            background-image: 
+                linear-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px),
+                linear-gradient(90deg, rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+            background-size: 50px 50px;
+        }
         .glass { background: rgba(30, 41, 59, 0.7); backdrop-filter: blur(10px); border: 1px solid rgba(255, 255, 255, 0.1); }
         .glow-text { text-shadow: 0 0 20px rgba(56, 189, 248, 0.5); }
+        
+        /* Warp Background CSS */
+        .warp-wall {
+            position: absolute;
+            transform-style: preserve-3d;
+            background-size: var(--beam-size) var(--beam-size);
+            background: 
+                linear-gradient(var(--grid-color) 0 1px, transparent 1px var(--beam-size)) 50% -0.5px / var(--beam-size) var(--beam-size),
+                linear-gradient(90deg, var(--grid-color) 0 1px, transparent 1px var(--beam-size)) 50% 50% / var(--beam-size) var(--beam-size);
+        }
+        
+        .warp-beam {
+            position: absolute;
+            top: 0;
+            background: linear-gradient(var(--hue-color), transparent);
+            width: var(--beam-size);
+            aspect-ratio: 1 / var(--aspect-ratio);
+            left: var(--x);
+            animation: moveBeam 3s linear infinite;
+            animation-delay: var(--delay);
+            transform: translateX(-50%) translateY(1500px);
+        }
+
+        @keyframes moveBeam {
+            0% { transform: translateX(-50%) translateY(1500px); }
+            100% { transform: translateX(-50%) translateY(-100%); }
+        }
     </style>
 </head>
-<body class="min-h-screen p-8 flex flex-col items-center">
+<body class="min-h-screen flex flex-col items-center bg-black">
     
-    <header class="w-full max-w-6xl flex justify-between items-center mb-8">
-        <div>
-            <h1 class="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-sky-400 to-indigo-500 glow-text">
-                Live Rate Limiter
-            </h1>
-            <p class="text-slate-400 mt-2">Real-time distributed API traffic monitoring</p>
+    <header class="w-full h-screen relative overflow-hidden bg-black mb-16 flex flex-col items-center justify-center shadow-2xl shadow-indigo-900/10">
+        <!-- Warp Grid Container -->
+        <div id="warpContainer" class="pointer-events-none absolute left-0 top-0 w-full h-full overflow-hidden" style="--perspective: 100px; --grid-color: rgba(255, 255, 255, 0.07); --beam-size: 5%; perspective: var(--perspective); transform-style: preserve-3d;">
+            <!-- Top side -->
+            <div class="warp-wall" style="transform-origin: 50% 0%; transform: rotateX(-90deg); width: 100vw; height: 150vw; top: 0; left: 0;" id="warpTop"></div>
+            <!-- Bottom side -->
+            <div class="warp-wall" style="transform-origin: 50% 0%; transform: rotateX(-90deg); width: 100vw; height: 150vw; top: 100%; left: 0;" id="warpBottom"></div>
+            <!-- Left side -->
+            <div class="warp-wall" style="transform-origin: 0% 0%; transform: rotate(90deg) rotateX(-90deg); width: 150vw; height: 150vw; top: 0; left: 0;" id="warpLeft"></div>
+            <!-- Right side -->
+            <div class="warp-wall" style="transform-origin: 100% 0%; transform: rotate(-90deg) rotateX(-90deg); width: 150vw; height: 150vw; top: 0; right: 0;" id="warpRight"></div>
         </div>
-        <div class="flex items-center space-x-2">
-            <span class="relative flex h-3 w-3">
-              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
-            </span>
-            <span class="text-sm font-semibold text-emerald-400 tracking-wide uppercase">System Online</span>
+        
+        <!-- Foreground Content -->
+        <div class="relative z-10 flex flex-col items-center justify-center text-center bg-black/60 p-12 rounded-3xl border border-white/10 shadow-2xl max-w-2xl mx-auto backdrop-blur-md">
+            <h1 class="text-4xl md:text-5xl font-extrabold text-transparent bg-clip-text bg-gradient-to-br from-white to-slate-400 mb-4 tracking-tight">
+                Distributed API Rate Limiter
+            </h1>
+            <p class="text-slate-400 text-lg md:text-xl font-medium leading-relaxed">
+                A high-performance, horizontally scalable rate limiting engine with real-time observability.
+            </p>
+            <div class="flex items-center space-x-2 mt-8">
+                <span class="relative flex h-3 w-3">
+                  <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                  <span class="relative inline-flex rounded-full h-3 w-3 bg-emerald-500"></span>
+                </span>
+                <span class="text-sm font-semibold text-emerald-400 tracking-wide uppercase">System Online & Active</span>
+            </div>
         </div>
     </header>
 
-    <main class="w-full max-w-6xl grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
-        <!-- Stats Cards -->
-        <div class="glass p-6 rounded-2xl flex flex-col justify-center shadow-lg shadow-sky-900/20">
-            <h3 class="text-sm text-slate-400 uppercase tracking-wider font-semibold mb-1">Active Clients</h3>
-            <div class="text-5xl font-extrabold text-sky-400" id="activeClients">0</div>
+    <div class="w-full max-w-6xl px-4 md:px-8 pb-12 w-full max-w-6xl">
+        <main class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <!-- Card 1: Active Clients (Blue) -->
+        <div class="flex flex-col rounded-2xl overflow-hidden shadow-lg shadow-blue-900/20 text-white">
+            <div class="bg-blue-600 p-6 flex-grow flex flex-col">
+                <svg class="w-8 h-8 text-white/80 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                <div class="text-4xl font-extrabold mb-2" id="activeClients">0</div>
+                <h3 class="text-lg font-semibold mb-1">Active Clients</h3>
+                <p class="text-blue-100 text-sm leading-relaxed">Total unique client identities currently tracked within the active window.</p>
+            </div>
         </div>
-        <div class="glass p-6 rounded-2xl flex flex-col justify-center shadow-lg shadow-emerald-900/20">
-            <h3 class="text-sm text-slate-400 uppercase tracking-wider font-semibold mb-1">Allowed / Sec</h3>
-            <div class="text-5xl font-extrabold text-emerald-400" id="allowedSec">0</div>
+
+        <!-- Card 2: Allowed / Sec (Green) -->
+        <div class="flex flex-col rounded-2xl overflow-hidden shadow-lg shadow-emerald-900/20 text-white">
+            <div class="bg-emerald-500 p-6 flex-grow flex flex-col">
+                <svg class="w-8 h-8 text-white/80 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>
+                <div class="text-4xl font-extrabold mb-2" id="allowedSec">0</div>
+                <h3 class="text-lg font-semibold mb-1">Allowed / Sec</h3>
+                <p class="text-emerald-100 text-sm leading-relaxed">Successful API requests passed through the rate limiter in the last second.</p>
+            </div>
         </div>
-        <div class="glass p-6 rounded-2xl flex flex-col justify-center shadow-lg shadow-rose-900/20">
-            <h3 class="text-sm text-slate-400 uppercase tracking-wider font-semibold mb-1">Denied / Sec</h3>
-            <div class="text-5xl font-extrabold text-rose-500" id="deniedSec">0</div>
+
+        <!-- Card 3: Denied / Sec (Purple) -->
+        <div class="flex flex-col rounded-2xl overflow-hidden shadow-lg shadow-purple-900/20 text-white">
+            <div class="bg-purple-600 p-6 flex-grow flex flex-col">
+                <svg class="w-8 h-8 text-white/80 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"></path></svg>
+                <div class="text-4xl font-extrabold mb-2" id="deniedSec">0</div>
+                <h3 class="text-lg font-semibold mb-1">Denied / Sec</h3>
+                <p class="text-purple-100 text-sm leading-relaxed">Requests blocked (HTTP 429) due to exceeding configured rate limits.</p>
+            </div>
         </div>
     </main>
 
@@ -60,37 +128,138 @@
         </div>
     </section>
 
+    <!-- Logs -->
+    <section class="w-full max-w-6xl glass rounded-3xl shadow-2xl shadow-indigo-900/20 mt-8 overflow-hidden flex flex-col h-[500px]">
+        <div class="p-6 border-b border-white/5 flex flex-col gap-4">
+            <div>
+                <h2 class="text-2xl font-semibold text-slate-200">Logs</h2>
+                <p class="text-sm text-slate-500" id="logCount">0 logs</p>
+            </div>
+            <div class="relative">
+                <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
+                <input type="text" placeholder="Search logs by message or service..." class="w-full bg-slate-900/50 border border-white/10 rounded-lg pl-9 pr-4 py-2 text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500/50 transition-colors">
+            </div>
+        </div>
+        <div class="flex-1 overflow-y-auto p-0 scrollbar-hide">
+            <div id="logsContainer" class="divide-y divide-white/5 flex flex-col">
+                <!-- Log rows rendered by JS -->
+            </div>
+        </div>
+    </section>
+    </div>
+
+    <!-- Footer -->
+    <footer class="w-full border-t border-white/5 bg-black/60 backdrop-blur-md mt-4">
+        <div class="w-full max-w-6xl mx-auto px-4 md:px-8 py-16 flex flex-col items-center text-center gap-8">
+            
+            <!-- Logo -->
+            <div class="text-slate-400">
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <rect x="3" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="14" y="3" width="7" height="7" rx="1"></rect>
+                    <rect x="3" y="14" width="7" height="7" rx="1"></rect>
+                    <path d="M14 17.5h7m-3.5-3.5v7"></path>
+                </svg>
+            </div>
+            
+            <p class="font-mono text-[13px] text-slate-400 max-w-md mx-auto">A scalable, distributed API rate limiter built for high-throughput environments.</p>
+            
+            <div class="flex gap-4 justify-center">
+                <!-- GitHub -->
+                <a href="https://github.com/shivprasad08" target="_blank" rel="noopener noreferrer" class="w-10 h-10 flex items-center justify-center border border-white/10 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 19c-5 1.5-5-2.5-7-3m14 6v-3.87a3.37 3.37 0 0 0-.94-2.61c3.14-.35 6.44-1.54 6.44-7A5.44 5.44 0 0 0 20 4.77 5.07 5.07 0 0 0 19.91 1S18.73.65 16 2.48a13.38 13.38 0 0 0-7 0C6.27.65 5.09 1 5.09 1A5.07 5.07 0 0 0 5 4.77a5.44 5.44 0 0 0-1.5 3.78c0 5.42 3.3 6.61 6.44 7A3.37 3.37 0 0 0 9 18.13V22"></path></svg>
+                </a>
+                
+                <!-- LinkedIn -->
+                <a href="https://www.linkedin.com/in/shivprasad-mahind08/" target="_blank" rel="noopener noreferrer" class="w-10 h-10 flex items-center justify-center border border-white/10 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-colors">
+                    <svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 8a6 6 0 0 1 6 6v7h-4v-7a2 2 0 0 0-2-2 2 2 0 0 0-2 2v7h-4v-7a6 6 0 0 1 6-6z"></path><rect x="2" y="9" width="4" height="12"></rect><circle cx="4" cy="4" r="2"></circle></svg>
+                </a>
+
+                <!-- Portfolio 'S' -->
+                <a href="https://shivprasadmahind.vercel.app/" target="_blank" rel="noopener noreferrer" class="w-10 h-10 flex items-center justify-center border border-white/10 rounded-xl text-slate-400 hover:text-white hover:bg-white/5 transition-colors">
+                    <span class="font-extrabold text-lg leading-none" style="font-family: 'Inter', sans-serif;">S</span>
+                </a>
+            </div>
+            
+        </div>
+        
+        <!-- Copyright Bottom -->
+        <div class="w-full border-t border-white/5">
+            <div class="max-w-6xl mx-auto px-4 md:px-8 py-6 text-center text-slate-500 text-sm">
+                &copy; Shivprasad. All rights reserved 2026
+            </div>
+        </div>
+    </footer>
+
     <script>
         const ctx = document.getElementById('trafficChart').getContext('2d');
         
+        // Create Gradients matching the sleek aesthetic
+        const gradientAllowed = ctx.createLinearGradient(0, 0, 0, 400);
+        gradientAllowed.addColorStop(0, 'rgba(59, 130, 246, 0.4)'); // Blue
+        gradientAllowed.addColorStop(1, 'rgba(59, 130, 246, 0.0)');
+
+        const gradientDenied = ctx.createLinearGradient(0, 0, 0, 400);
+        gradientDenied.addColorStop(0, 'rgba(239, 68, 68, 0.3)'); // Red
+        gradientDenied.addColorStop(1, 'rgba(239, 68, 68, 0.0)');
+
         // Chart Config
         const maxDataPoints = 60;
         const labels = Array(maxDataPoints).fill('');
         const allowedData = Array(maxDataPoints).fill(0);
         const deniedData = Array(maxDataPoints).fill(0);
 
+        // Custom plugin for the vertical crosshair line on hover
+        const verticalCrosshairPlugin = {
+            id: 'verticalCrosshair',
+            afterDraw: chart => {
+                if (chart.tooltip?._active?.length) {
+                    let x = chart.tooltip._active[0].element.x;
+                    let yAxis = chart.scales.y;
+                    let ctx = chart.ctx;
+                    ctx.save();
+                    ctx.beginPath();
+                    ctx.moveTo(x, yAxis.top);
+                    ctx.lineTo(x, yAxis.bottom);
+                    ctx.lineWidth = 1;
+                    ctx.strokeStyle = 'rgba(255, 255, 255, 0.15)';
+                    ctx.stroke();
+                    ctx.restore();
+                }
+            }
+        };
+
         const chart = new Chart(ctx, {
             type: 'line',
+            plugins: [verticalCrosshairPlugin],
             data: {
                 labels: labels,
                 datasets: [
                     {
-                        label: 'Allowed Requests',
+                        label: 'Allowed',
                         data: allowedData,
-                        borderColor: '#34d399', // emerald-400
-                        backgroundColor: 'rgba(52, 211, 153, 0.1)',
-                        borderWidth: 3,
+                        borderColor: '#3b82f6', // blue-500
+                        backgroundColor: gradientAllowed,
+                        borderWidth: 2,
                         pointRadius: 0,
+                        pointHoverRadius: 4,
+                        pointHoverBackgroundColor: '#3b82f6',
+                        pointHoverBorderColor: '#ffffff',
+                        pointHoverBorderWidth: 2,
                         tension: 0.4,
                         fill: true
                     },
                     {
-                        label: 'Denied (Rate Limited)',
+                        label: 'Denied',
                         data: deniedData,
-                        borderColor: '#f43f5e', // rose-500
-                        backgroundColor: 'rgba(244, 63, 94, 0.1)',
-                        borderWidth: 3,
+                        borderColor: '#ef4444', // red-500
+                        backgroundColor: gradientDenied,
+                        borderWidth: 2,
                         pointRadius: 0,
+                        pointHoverRadius: 4,
+                        pointHoverBackgroundColor: '#ef4444',
+                        pointHoverBorderColor: '#ffffff',
+                        pointHoverBorderWidth: 2,
                         tension: 0.4,
                         fill: true
                     }
@@ -99,16 +268,47 @@
             options: {
                 responsive: true,
                 maintainAspectRatio: false,
-                animation: { duration: 200, easing: 'linear' }, // Smooth scroll effect
-                interaction: { intersect: false, mode: 'index' },
+                animation: { duration: 200, easing: 'linear' },
+                interaction: { 
+                    intersect: false, 
+                    mode: 'index' 
+                },
                 plugins: {
-                    legend: { labels: { color: '#94a3b8', font: { family: 'Inter', size: 14 } } }
+                    legend: { display: false }, // Hidden for a cleaner look
+                    tooltip: {
+                        backgroundColor: 'rgba(24, 24, 27, 0.9)', // zinc-900
+                        titleColor: '#9ca3af', // grey for title
+                        bodyColor: '#ffffff',
+                        borderColor: 'rgba(255, 255, 255, 0.1)',
+                        borderWidth: 1,
+                        padding: 12,
+                        boxPadding: 8,
+                        usePointStyle: true,
+                        titleFont: { family: 'Inter', size: 12, weight: 'normal' },
+                        bodyFont: { family: 'Inter', size: 14, weight: 'bold' },
+                        callbacks: {
+                            title: () => 'Live Traffic' // Fixed title since we don't track exact timestamps here
+                        }
+                    }
                 },
                 scales: {
-                    x: { grid: { color: 'rgba(255,255,255,0.05)' }, ticks: { display: false } },
+                    x: { 
+                        grid: { display: false, drawBorder: false }, 
+                        ticks: { display: false } 
+                    },
                     y: { 
-                        grid: { color: 'rgba(255,255,255,0.05)' }, 
-                        ticks: { color: '#94a3b8', font: { family: 'Inter' } },
+                        grid: { 
+                            color: 'rgba(255,255,255,0.05)',
+                            borderDash: [5, 5], // Dashed horizontal lines
+                            drawBorder: false
+                        }, 
+                        ticks: { 
+                            display: true, 
+                            color: '#9ca3af', 
+                            font: { family: 'Inter', size: 12 },
+                            maxTicksLimit: 6,
+                            padding: 10
+                        },
                         beginAtZero: true
                     }
                 }
@@ -118,11 +318,15 @@
         // Polling Logic
         let lastAllowedTotal = null;
         let lastDeniedTotal = null;
+        
+        // Accumulate logs in the frontend
+        const allLogs = [];
+        const seenLogIds = new Set();
 
         async function fetchStats() {
             try {
                 const res = await fetch('/api/stats');
-                if (!res.ok) return; // keep showing last known values, skip this cycle
+                if (!res.ok) return;
                 
                 const data = await res.json();
                 
@@ -149,13 +353,84 @@
                 deniedData.shift();
                 deniedData.push(currentDenied);
                 
-                chart.update('none'); // Update without full animation for smoothness
+                chart.update('none'); 
+
+                // Update Logs
+                if (data.logs) {
+                    let hasNewLogs = false;
+                    
+                    // The backend returns them newest first. We want to iterate from oldest to newest 
+                    // within the new batch so they are added to the top correctly.
+                    // Actually, if we just unshift() the new ones, we should iterate backwards over the incoming array 
+                    // to maintain the correct chronological order at the top.
+                    for (let i = data.logs.length - 1; i >= 0; i--) {
+                        const log = data.logs[i];
+                        if (!seenLogIds.has(log.id)) {
+                            seenLogIds.add(log.id);
+                            allLogs.unshift(log);
+                            hasNewLogs = true;
+                        }
+                    }
+
+                    if (hasNewLogs) {
+                        document.getElementById('logCount').innerText = `${allLogs.length} logs`;
+                        const logsContainer = document.getElementById('logsContainer');
+                        let logsHtml = '';
+                        
+                        for (const log of allLogs) {
+                            const timeStr = new Date(log.timestamp).toLocaleTimeString("en-US", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+                            const isError = log.level === 'error';
+                            
+                            const levelClass = isError ? "bg-red-500/10 text-red-500" : "bg-blue-500/10 text-blue-400";
+                            const statusClass = isError ? "text-red-500" : "text-emerald-400";
+                            const levelText = isError ? "Error" : "Info";
+                            
+                            logsHtml += `
+                                <div class="flex items-center gap-4 p-4 hover:bg-white/5 transition-colors cursor-pointer group">
+                                    <svg class="w-4 h-4 text-slate-500 group-hover:text-slate-300 transition-colors shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"></path></svg>
+                                    <span class="px-2 py-0.5 rounded text-[10px] font-bold uppercase tracking-wider shrink-0 ${levelClass}">${levelText}</span>
+                                    <time class="w-20 shrink-0 font-mono text-xs text-slate-400">${timeStr}</time>
+                                    <span class="shrink-0 min-w-[120px] text-sm font-medium text-slate-200 truncate">${log.service}</span>
+                                    <p class="flex-1 truncate text-sm text-slate-400">${log.message} - [${log.tags[0]}]</p>
+                                    <span class="shrink-0 font-mono text-sm font-semibold ${statusClass}">${log.status}</span>
+                                    <span class="w-16 shrink-0 text-right font-mono text-xs text-slate-500">${log.duration}</span>
+                                </div>
+                            `;
+                        }
+                        logsContainer.innerHTML = logsHtml;
+                    }
+                }
             } catch (err) {
                 console.error('stats poll failed:', err);
-                // keep last known values, don't overwrite with NaN/undefined
             }
         }
 
+        // Generate Warp Beams for the Hero Section
+        const beamsPerSide = 3;
+        const beamSize = 5;
+        const cellsPerSide = Math.floor(100 / beamSize);
+        const step = cellsPerSide / beamsPerSide;
+        
+        function createBeams(wallId) {
+            const wall = document.getElementById(wallId);
+            if(!wall) return;
+            let html = '';
+            for (let i = 0; i < beamsPerSide; i++) {
+                const x = Math.floor(i * step) * beamSize;
+                const delay = Math.random() * 3;
+                const hue = Math.floor(Math.random() * 360);
+                const ar = Math.floor(Math.random() * 10) + 1;
+                
+                html += `<div class="warp-beam" style="--x: ${x}%; --aspect-ratio: ${ar}; --hue-color: hsl(${hue} 80% 60%); --delay: ${delay}s;"></div>`;
+            }
+            wall.innerHTML = html;
+        }
+
+        createBeams('warpTop');
+        createBeams('warpBottom');
+        createBeams('warpLeft');
+        createBeams('warpRight');
+        
         // Start polling
         setInterval(fetchStats, 1000);
     </script>

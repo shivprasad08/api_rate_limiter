@@ -16,6 +16,9 @@ import asyncio
 import logging
 import time
 from typing import Any
+from collections import deque
+
+RECENT_LOGS = deque(maxlen=50)
 
 import redis.asyncio as aioredis
 from starlette.middleware.base import BaseHTTPMiddleware, RequestResponseEndpoint
@@ -135,7 +138,7 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 "X-RateLimit-Limit": str(min_limit),
                 "X-RateLimit-Remaining": "0",
             }
-            return JSONResponse(
+            response = JSONResponse(
                 status_code=429,
                 content={
                     "error": "rate_limit_exceeded",
@@ -143,9 +146,25 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
                 },
                 headers=headers,
             )
+        else:
+            # Allowed: attach headers and continue
+            response = await call_next(request)
+            response.headers["X-RateLimit-Limit"] = str(min_limit)
+            response.headers["X-RateLimit-Remaining"] = str(min_remaining)
 
-        # Allowed: attach headers and continue
-        response = await call_next(request)
-        response.headers["X-RateLimit-Limit"] = str(min_limit)
-        response.headers["X-RateLimit-Remaining"] = str(min_remaining)
+        from datetime import datetime, timezone
+        import uuid
+        
+        log_entry = {
+            "id": str(uuid.uuid4()),
+            "timestamp": datetime.now(timezone.utc).isoformat()[:19] + "Z",
+            "level": "error" if denied_results else "info",
+            "service": endpoint,
+            "message": "Rate limit exceeded" if denied_results else "Request allowed",
+            "duration": f"{elapsed * 1000:.0f}ms",
+            "status": str(response.status_code),
+            "tags": [identity, "denied" if denied_results else "allowed"]
+        }
+        RECENT_LOGS.appendleft(log_entry)
+
         return response

@@ -47,8 +47,11 @@ async def stats(request: Request):
             for sample in metric.samples:
                 active_clients += sample.value
                 
+    from app.middleware.rate_limit_middleware import RECENT_LOGS
+                
     return {
         "allowed": allowed,
         "denied": denied,
-        "active_clients": active_clients
+        "active_clients": active_clients,
+        "logs": list(RECENT_LOGS)
     }
